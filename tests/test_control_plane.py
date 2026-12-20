@@ -1,6 +1,7 @@
 import json
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 import control_plane as cp
@@ -48,6 +49,29 @@ class RegistryTests(unittest.TestCase):
         result = cp.probe({"id": "demo", "name": "Demo", "repository": "", "role": "", "health_url": None})
         self.assertEqual(result["state"], "not_configured")
         self.assertIsNone(result["http_status"])
+
+    def test_redirect_response_is_not_healthy(self):
+        class Response:
+            status = 302
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+        service = {
+            "id": "demo",
+            "name": "Demo",
+            "repository": "",
+            "role": "",
+            "health_url": "http://127.0.0.1:8765/health",
+        }
+        with patch.object(cp.urllib.request, "build_opener") as build_opener:
+            build_opener.return_value.open.return_value = Response()
+            result = cp.probe(service)
+        self.assertEqual(result["http_status"], 302)
+        self.assertEqual(result["state"], "unhealthy")
 
 
 if __name__ == "__main__":
