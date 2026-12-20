@@ -106,7 +106,7 @@ def probe(service: dict[str, Any]) -> dict[str, Any]:
         return result
     result["http_status"] = status
     result["latency_ms"] = round((time.monotonic() - started) * 1000, 1)
-    result["state"] = "healthy" if 200 <= status < 400 else "unhealthy"
+    result["state"] = "healthy" if 200 <= status < 300 else "unhealthy"
     return result
 
 
