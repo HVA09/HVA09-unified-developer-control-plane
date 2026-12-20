@@ -50,6 +50,16 @@ class RegistryTests(unittest.TestCase):
         self.assertEqual(result["state"], "not_configured")
         self.assertIsNone(result["http_status"])
 
+    def test_request_logging_does_not_include_query_string(self):
+        handler = object.__new__(cp.Handler)
+        handler.client_address = ("127.0.0.1", 12345)
+        handler.command = "GET"
+        with patch("builtins.print") as output:
+            handler.log_message("%s", "GET /?token=secret HTTP/1.1")
+        logged = " ".join(str(arg) for call in output.call_args_list for arg in call.args)
+        self.assertNotIn("token=secret", logged)
+        self.assertIn("GET", logged)
+
     def test_redirect_response_is_not_healthy(self):
         class Response:
             status = 302
