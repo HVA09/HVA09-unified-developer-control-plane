@@ -38,8 +38,8 @@ function card(service){
   const top=document.createElement('div');top.className='top';
   const title=document.createElement('h2');title.textContent=service.name;
   const state=document.createElement('span');state.className='state';
-  state.innerHTML='<span class="dot"></span>';
-  state.append(document.createTextNode((service.state||'unknown').replaceAll('_',' ')));
+  const dot=document.createElement('span');dot.className='dot';dot.setAttribute('aria-hidden','true');
+  state.append(dot,document.createTextNode((service.state||'unknown').replaceAll('_',' ')));
   top.append(title,state);el.append(top);
   const role=document.createElement('p');role.textContent=service.role||'No role description';el.append(role);
   const repo=document.createElement('div');repo.className='repo';repo.textContent=service.repository||'Repository not set';el.append(repo);
