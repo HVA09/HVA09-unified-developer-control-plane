@@ -156,8 +156,9 @@ class Handler(BaseHTTPRequestHandler):
         self._send(status, body, "application/json; charset=utf-8")
 
     def log_message(self, fmt: str, *args: Any) -> None:
-        # Avoid logging request query strings or accidental sensitive values.
-        print(f"[control-plane] {self.address_string()} {fmt % args}")
+        # Do not log request targets: they may contain sensitive query parameters.
+        method = self.command or "REQUEST"
+        print(f"[control-plane] {self.address_string()} {method}")
 
 
 def main() -> None:
