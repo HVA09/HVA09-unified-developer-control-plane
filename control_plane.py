@@ -95,7 +95,8 @@ def probe(service: dict[str, Any]) -> dict[str, Any]:
         return result
     started = time.monotonic()
     request = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": "HVA09-Local-Control-Plane/0.1"})
-    opener = urllib.request.build_opener(NoRedirect)
+    # Ignore HTTP(S)_PROXY / ALL_PROXY environment settings: health probes must stay loopback-only.
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect)
     try:
         with opener.open(request, timeout=TIMEOUT_SECONDS) as response:
             status = response.status
