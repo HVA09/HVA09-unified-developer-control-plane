@@ -70,6 +70,33 @@ class RegistryTests(unittest.TestCase):
         self.assertNotIn("token=secret", logged)
         self.assertIn("GET", logged)
 
+    def test_probe_disables_environment_proxy_handler(self):
+        class Response:
+            status = 200
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+        service = {
+            "id": "demo",
+            "name": "Demo",
+            "repository": "",
+            "role": "",
+            "health_url": "http://127.0.0.1:8765/health",
+        }
+        with patch.object(cp.urllib.request, "build_opener") as build_opener:
+            build_opener.return_value.open.return_value = Response()
+            result = cp.probe(service)
+
+        handlers = build_opener.call_args.args
+        self.assertIsInstance(handlers[0], cp.urllib.request.ProxyHandler)
+        self.assertEqual(handlers[0].proxies, {})
+        self.assertIsInstance(handlers[1], cp.NoRedirect)
+        self.assertEqual(result["state"], "healthy")
+
     def test_redirect_response_is_not_healthy(self):
         class Response:
             status = 302
