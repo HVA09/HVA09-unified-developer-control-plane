@@ -34,6 +34,16 @@ class RegistryTests(unittest.TestCase):
                 with self.assertRaises(cp.RegistryError):
                     cp.validate_service({"id": "bad", "name": "Bad", "health_url": url})
 
+    def test_rejects_malformed_url_authority_and_port(self):
+        for url in (
+            "http://[::1/health",
+            "http://[not-ipv6]/health",
+            "http://localhost:99999/health",
+        ):
+            with self.subTest(url=url):
+                with self.assertRaises(cp.RegistryError):
+                    cp.validate_service({"id": "bad-url", "name": "Bad URL", "health_url": url})
+
     def test_rejects_duplicate_ids(self):
         data = {"services": [
             {"id": "same", "name": "One", "health_url": None},
