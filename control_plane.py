@@ -39,15 +39,16 @@ def validate_service(service: Any) -> dict[str, Any]:
     if url is not None:
         if not isinstance(url, str) or len(url) > 500:
             raise RegistryError(f"{service_id}: health_url must be null or a URL.")
-        parsed = urllib.parse.urlsplit(url)
-        if parsed.scheme not in {"http", "https"} or parsed.hostname not in LOOPBACK_NAMES:
+        try:
+            parsed = urllib.parse.urlsplit(url)
+            hostname = parsed.hostname
+            _ = parsed.port
+        except ValueError as exc:
+            raise RegistryError(f"{service_id}: malformed health_url authority or port.") from exc
+        if parsed.scheme not in {"http", "https"} or hostname not in LOOPBACK_NAMES:
             raise RegistryError(f"{service_id}: health_url must target localhost.")
         if parsed.username or parsed.password or parsed.fragment:
             raise RegistryError(f"{service_id}: credentials and fragments are not allowed.")
-        try:
-            _ = parsed.port
-        except ValueError as exc:
-            raise RegistryError(f"{service_id}: invalid port.") from exc
         if not parsed.path.startswith("/"):
             raise RegistryError(f"{service_id}: health_url must include an absolute path.")
     return {
