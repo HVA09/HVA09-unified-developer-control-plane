@@ -2,6 +2,7 @@
 """Loopback-only, read-only developer control plane (Python stdlib only)."""
 from __future__ import annotations
 
+import http.client
 import json
 import re
 import time
@@ -106,7 +107,7 @@ def probe(service: dict[str, Any]) -> dict[str, Any]:
     except urllib.error.HTTPError as exc:
         status = exc.code
         exc.close()
-    except (urllib.error.URLError, TimeoutError, OSError):
+    except (urllib.error.URLError, http.client.HTTPException, TimeoutError, OSError):
         result["latency_ms"] = round((time.monotonic() - started) * 1000, 1)
         return result
     result["http_status"] = status
