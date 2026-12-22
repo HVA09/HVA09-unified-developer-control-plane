@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HVA09 · Unified Developer Control Plane</title>
+  <style>
+    :root{color-scheme:dark;font-family:Inter,ui-sans-serif,system-ui,sans-serif;background:#0b1020;color:#e8edf8}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 0%,#1b2c4b 0,transparent 38%),#0b1020;min-height:100vh}
+    main{max-width:1050px;margin:0 auto;padding:42px 22px}.eyebrow{color:#91a9d5;text-transform:uppercase;letter-spacing:.14em;font-size:12px;font-weight:700}
+    h1{font-size:clamp(28px,5vw,44px);margin:10px 0}.sub{color:#aab7cf;max-width:700px;line-height:1.6}
+    .bar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:30px 0 16px;flex-wrap:wrap}
+    button{border:1px solid #45618c;background:#1a3155;color:#fff;padding:10px 15px;border-radius:10px;font-weight:650;cursor:pointer}
+    button:hover{background:#254574}button:focus-visible{outline:2px solid #9bc2ff;outline-offset:3px}
+    #status{color:#aab7cf;font-size:13px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:14px}
+    article{background:#121c30;border:1px solid #263650;border-radius:15px;padding:18px;min-height:165px}
+    .top{display:flex;justify-content:space-between;gap:10px;align-items:center}.dot{width:9px;height:9px;border-radius:50%;background:#8290a8;display:inline-block;margin-right:7px}
+    .healthy .dot{background:#42d392}.unhealthy .dot,.unavailable .dot{background:#f0a35a}.not_configured .dot{background:#8290a8}
+    h2{font-size:18px;margin:0}.state{font-size:12px;color:#aab7cf;text-transform:uppercase;letter-spacing:.06em}
+    p{color:#aab7cf;line-height:1.5;font-size:13px}.repo{font-family:ui-monospace,monospace;color:#c5d6f3;font-size:12px}
+    footer{margin-top:28px;color:#7485a2;font-size:12px;line-height:1.6}.error{color:#ffb7a9}
+  </style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">HVA09 · Developer Infrastructure</div>
+  <h1>Unified Developer Control Plane</h1>
+  <div class="sub">One local view of the active ecosystem. This first release is read-only: it displays registered services and checks only explicitly configured local health endpoints.</div>
+  <div class="bar"><strong>Service registry</strong><div><span id="status" role="status">Loading…</span> &nbsp; <button id="refresh" type="button">Refresh health</button></div></div>
+  <section id="services" class="grid" aria-live="polite"></section>
+  <footer>Local-only · No production probes · No credentials · No product data access<br>Health is an availability signal, not an authorization or security assertion.</footer>
+</main>
+<script>
+const container=document.getElementById('services');
+const statusNode=document.getElementById('status');
+function card(service){
+  const el=document.createElement('article');el.className=service.state||'not_configured';
+  const top=document.createElement('div');top.className='top';
+  const title=document.createElement('h2');title.textContent=service.name;
+  const state=document.createElement('span');state.className='state';
+  const dot=document.createElement('span');dot.className='dot';dot.setAttribute('aria-hidden','true');
+  state.append(dot,document.createTextNode((service.state||'unknown').replaceAll('_',' ')));
+  top.append(title,state);el.append(top);
+  const role=document.createElement('p');role.textContent=service.role||'No role description';el.append(role);
+  const repo=document.createElement('div');repo.className='repo';repo.textContent=service.repository||'Repository not set';el.append(repo);
+  const detail=document.createElement('p');
+  detail.textContent=service.configured?((service.http_status?'HTTP '+service.http_status+' · ':'')+(service.latency_ms===null?'No response':service.latency_ms+' ms')):'Health endpoint not configured';
+  el.append(detail);return el;
+}
+async function refresh(){
+  statusNode.textContent='Checking…';container.replaceChildren();
+  try{
+    const response=await fetch('/api/health',{cache:'no-store'});
+    if(!response.ok)throw new Error('API returned '+response.status);
+    const payload=await response.json();
+    for(const service of payload.services)container.append(card(service));
+    statusNode.textContent='Updated '+new Date().toLocaleTimeString();
+  }catch(error){statusNode.textContent='Unable to load service state';statusNode.className='error';}
+}
+document.getElementById('refresh').addEventListener('click',refresh);
+refresh();
+</script>
+</body>
+</html>

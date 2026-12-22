@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "services": [
+    {
+      "id": "ai-chat-app",
+      "name": "AI Chat App",
+      "repository": "HVA09/ai-chat-app",
+      "role": "Product application and user-facing API",
+      "health_url": null
+    },
+    {
+      "id": "a-core",
+      "name": "A Core",
+      "repository": "HVA09/a-core",
+      "role": "Shared AI capability and gateway foundations",
+      "health_url": null
+    },
+    {
+      "id": "ai-evaluation",
+      "name": "AI Evaluation",
+      "repository": "HVA09/a-ai-evaluation",
+      "role": "Local and CI evaluation tooling",
+      "health_url": null
+    },
+    {
+      "id": "containment-lab",
+      "name": "Containment Lab",
+      "repository": "HVA09/ai-chat-app-containment-lab",
+      "role": "Disposable security and containment evidence",
+      "health_url": null
+    }
+  ]
+}
