@@ -95,7 +95,7 @@ class RegistryTests(unittest.TestCase):
         handlers = build_opener.call_args.args
         self.assertIsInstance(handlers[0], cp.urllib.request.ProxyHandler)
         self.assertEqual(handlers[0].proxies, {})
-        self.assertIsInstance(handlers[1], cp.NoRedirect)
+        self.assertIs(handlers[1], cp.NoRedirect)
         self.assertEqual(result["state"], "healthy")
 
     def test_host_header_accepts_only_loopback_host_and_expected_port(self):
