@@ -25,9 +25,10 @@ class RegistryTests(unittest.TestCase):
         with self.assertRaises(cp.RegistryError):
             cp.validate_service(service)
 
-    def test_rejects_credentials_and_fragments(self):
+    def test_rejects_credentials_queries_and_fragments(self):
         for url in (
             "http://user:pass@127.0.0.1:8000/health",
+            "http://127.0.0.1:8000/health?token=secret",
             "http://127.0.0.1:8000/health#fragment",
         ):
             with self.subTest(url=url):
@@ -96,6 +97,23 @@ class RegistryTests(unittest.TestCase):
         self.assertEqual(handlers[0].proxies, {})
         self.assertIsInstance(handlers[1], cp.NoRedirect)
         self.assertEqual(result["state"], "healthy")
+
+    def test_host_header_accepts_only_loopback_host_and_expected_port(self):
+        for value in ("127.0.0.1:8765", "localhost:8765"):
+            with self.subTest(value=value):
+                self.assertTrue(cp.Handler._valid_host_header(value))
+
+        for value in (
+            "attacker.example:8765",
+            "127.0.0.1:80",
+            "127.0.0.1",
+            "user@127.0.0.1:8765",
+            "127.0.0.1:8765.evil.example",
+            "[::1]:8765",
+            "127.0.0.1:99999",
+        ):
+            with self.subTest(value=value):
+                self.assertFalse(cp.Handler._valid_host_header(value))
 
     def test_redirect_response_is_not_healthy(self):
         class Response:
