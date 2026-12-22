@@ -20,6 +20,7 @@ PORT = 8765
 TIMEOUT_SECONDS = 1.5
 ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9-]{0,47}$")
 LOOPBACK_NAMES = {"localhost", "127.0.0.1", "::1"}
+HTTP_ALLOWED_HOSTS = {"localhost", "127.0.0.1"}
 
 
 class RegistryError(ValueError):
@@ -47,8 +48,10 @@ def validate_service(service: Any) -> dict[str, Any]:
             raise RegistryError(f"{service_id}: malformed health_url authority or port.") from exc
         if parsed.scheme not in {"http", "https"} or hostname not in LOOPBACK_NAMES:
             raise RegistryError(f"{service_id}: health_url must target localhost.")
-        if parsed.username or parsed.password or parsed.fragment:
-            raise RegistryError(f"{service_id}: credentials and fragments are not allowed.")
+        if parsed.username or parsed.password or parsed.query or parsed.fragment:
+            raise RegistryError(
+                f"{service_id}: credentials, query strings, and fragments are not allowed."
+            )
         if not parsed.path.startswith("/"):
             raise RegistryError(f"{service_id}: health_url must include an absolute path.")
     return {
@@ -126,7 +129,31 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _json(self, status: int, value: dict[str, Any]) -> None:
+        body = json.dumps(value, ensure_ascii=False).encode("utf-8")
+        self._send(status, body, "application/json; charset=utf-8")
+
+    @staticmethod
+    def _valid_host_header(value: str) -> bool:
+        try:
+            parsed = urllib.parse.urlsplit("//" + value)
+            return (
+                parsed.hostname in HTTP_ALLOWED_HOSTS
+                and parsed.port == PORT
+                and parsed.username is None
+                and parsed.password is None
+                and not parsed.path
+                and not parsed.query
+                and not parsed.fragment
+            )
+        except ValueError:
+            return False
+
     def do_GET(self) -> None:
+        host_values = self.headers.get_all("Host", [])
+        if len(host_values) != 1 or not self._valid_host_header(host_values[0]):
+            self._json(403, {"error": "invalid_host"})
+            return
         if self.path == "/":
             try:
                 body = WEB.read_bytes()
@@ -152,10 +179,6 @@ class Handler(BaseHTTPRequestHandler):
             self._json(200, {"services": [probe(service) for service in services]})
             return
         self._json(404, {"error": "not_found"})
-
-    def _json(self, status: int, value: dict[str, Any]) -> None:
-        body = json.dumps(value, ensure_ascii=False).encode("utf-8")
-        self._send(status, body, "application/json; charset=utf-8")
 
     def log_message(self, fmt: str, *args: Any) -> None:
         # Do not log request targets: they may contain sensitive query parameters.
